@@ -206,25 +206,34 @@ running.
 
 ---
 
-## 6. Create the GHCR pull secret
+## 6. Create the namespace and the GHCR pull secret
 
 The Arbium images live in private GHCR. Customers receive a token from
 try-caret out of band — typically a fine-grained PAT with `Resource
 owner: try-caret + Organization permissions: Packages: Read`.
 
-```bash
-kubectl create namespace arbium-precreate-skip 2>/dev/null || true
-# DON'T pre-create the arbium namespace — helm install --create-namespace
-# adopts it. Pre-creating breaks Helm ownership.
+First create the `arbium` namespace with Helm's ownership metadata, so the
+chart's own `Namespace` object adopts it in step 8. (`--create-namespace` does
+not work on Helm 3 for a first install; the reason is in
+[charts/chaindb/INSTALL.md](../../../charts/chaindb/INSTALL.md#first-install-create-the-release-namespace).)
+If `kubectl create` says the namespace already exists, stop and find out what
+owns it.
 
-# Create the pull secret in a temp namespace, then copy it into arbium
-# after helm install creates that namespace. OR set --set-string
-# imagePullSecrets via helm — but the secret has to land in `arbium`
-# specifically. Cleanest pattern: create the secret with `--namespace
-# arbium --dry-run=client -o yaml` AFTER helm install creates the ns.
+```bash
+kubectl create -f - <<'EOF'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arbium
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    meta.helm.sh/release-name: arbium
+    meta.helm.sh/release-namespace: arbium
+EOF
 ```
 
-Better path — do this AFTER step 8 finishes creating the namespace:
+Then create the pull secret in it:
 
 ```bash
 kubectl create secret docker-registry ghcr-pull \
@@ -246,7 +255,7 @@ global:
   environment: <environment>
   region: <region>
 
-# References the pull secret you'll create in step 8.
+# References the pull secret you created in step 6.
 imagePullSecrets:
   - name: ghcr-pull
 
@@ -326,34 +335,18 @@ EOF
 helm install arbium oci://ghcr.io/try-caret/charts/chaindb \
   --version <release-version> \
   --namespace arbium \
-  --create-namespace \
   --values charts/chaindb/values-gcp.yaml \
   --values <environment>.values.local.yaml \
   --timeout 15m \
   --wait
 ```
 
-`--create-namespace` is **required** on first install — chart owns the
-namespace via labels/annotations. If you pre-created it with `kubectl
-create namespace arbium`, install fails with `invalid ownership
-metadata`.
+The `arbium` namespace must already exist with Helm's ownership metadata, from
+step 6. `--create-namespace` fails on Helm 3 (`namespaces "arbium" already
+exists`); see
+[charts/chaindb/INSTALL.md](../../../charts/chaindb/INSTALL.md#first-install-create-the-release-namespace).
 
 `--timeout 15m` accommodates cold node pool spin-up + image pulls.
-
-After helm install completes, immediately create the pull secret
-(referenced by `imagePullSecrets` in your values):
-
-```bash
-kubectl create secret docker-registry ghcr-pull \
-  --namespace arbium \
-  --docker-server=ghcr.io \
-  --docker-username=<bot-user> \
-  --docker-password=<paste-token> \
-  --docker-email=<your-email>
-
-# Bounce any pods that started before the secret existed:
-kubectl delete pod -n arbium --all
-```
 
 ---
 
@@ -435,7 +428,7 @@ kubectl logs -n arbium -l app.kubernetes.io/component=edge-fns --tail=50
 Common causes:
 
 - Embedder OOM on small nodes → bump general pool to e2-standard-2+
-- Image pull 401 → forgot the GHCR pull secret in step 8
+- Image pull 401 → forgot the GHCR pull secret in step 6
 - `chaindb-runtime` Secret not synced yet → wait 30-60s for ESO to
   materialize from Secret Manager
 

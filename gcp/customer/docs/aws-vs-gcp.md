@@ -36,7 +36,7 @@ aws eks update-kubeconfig --name <cluster> --region us-east-1
 helm pull oci://ghcr.io/try-caret/charts/chaindb --version <release-version> \
   --untar --untardir chaindb-<release-version>
 helm upgrade --install arbium ./chaindb-<release-version>/chaindb \
-  --namespace arbium --create-namespace \
+  --namespace arbium \
   -f chaindb-<release-version>/chaindb/values-aws.yaml \
   -f <env>.values.local.yaml
 ```
@@ -54,10 +54,15 @@ gcloud container clusters get-credentials <cluster> --region us-east1 --project 
 helm pull oci://ghcr.io/try-caret/charts/chaindb --version <release-version> \
   --untar --untardir chaindb-<release-version>
 helm upgrade --install arbium ./chaindb-<release-version>/chaindb \
-  --namespace arbium --create-namespace \
+  --namespace arbium \
   -f chaindb-<release-version>/chaindb/values-gcp.yaml \
   -f <env>.values.local.yaml
 ```
+
+On both clouds, a first install creates the `arbium` namespace first, with Helm's ownership
+metadata (`--create-namespace` does not work on Helm 3 because the chart renders its own
+`Namespace`). See [charts/chaindb/INSTALL.md](../../../../charts/chaindb/INSTALL.md#first-install-create-the-release-namespace).
+An upgrade skips this.
 
 ## Things that work the same
 
