@@ -467,7 +467,7 @@ data "aws_iam_policy_document" "capturelake" {
     resources = ["*"]
   }
 
-  # The eventlog crons' model calls go to a Bedrock in another account: they assume that
+  # The CaptureLake jobs' model calls go to a Bedrock in another account: they assume that
   # account's role for those calls only (BEDROCK_ROLE_ARN in the chart values).
   dynamic "statement" {
     for_each = var.capturelake_llm_role_arn == null ? [] : [var.capturelake_llm_role_arn]
