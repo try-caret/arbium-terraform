@@ -206,7 +206,6 @@ With a single L4 GPU node always-on for the embedder: ~$700/mo.
 - [x] Chart-managed Cloud SQL Auth Proxy via `cloudSqlProxy.enabled`.
 - [x] Migrations run as a Helm hook on every install/upgrade; idempotent.
 - [x] Authentication via opaque tokens proven end-to-end.
-- [x] Synthetic ingest → episode → stats round-trip verified by
-      `scripts/smoke-test.py`.
+- [x] Verified the original synthetic ingest, episode and stats round-trip during bring-up.
 - [x] `agent-enroll` edge function ships in the chart (issues opaque
       tokens after validating the shared enrollment secret).

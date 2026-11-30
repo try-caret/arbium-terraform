@@ -386,31 +386,14 @@ kubectl annotate ingress arbium -n arbium \
 
 ---
 
-## 11. Smoke test
+## 11. Verify the installation
 
-```bash
-# Pull the enrollment secret you stored
-ENROLL=$(gcloud secrets versions access latest --secret=arbium-<env>-enrollment --project=<project_id>)
+Check pod readiness and the public endpoints using the
+[deployment verification guide](https://docs.arbium.ai/cloud-ops/4-verify/).
 
-# Enroll a smoke user + get a bearer token
-EMAIL="smoke+$(date +%s)@<customer>.local"
-ENROLL_JSON=$(curl -fsS -X POST "https://chaindb.<customer>.com/functions/v1/agent-enroll" \
-  -H "Authorization: Bearer $ENROLL" \
-  -H "Content-Type: application/json" \
-  -d "{\"email\":\"$EMAIL\",\"label\":\"smoke\"}")
-TOKEN=$(echo "$ENROLL_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
-
-# Post a single capture
-NOW_MS=$(($(date +%s) * 1000))
-curl -fsS -X POST "https://chaindb.<customer>.com/functions/v1/captures-batch-direct" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d "[{\"id\":\"$(uuidgen | tr A-Z a-z)\",\"timestamp\":$NOW_MS,\"appName\":\"smoke\",\"windowKey\":\"smoke\",\"windowTitle\":null,\"eventType\":null,\"eventText\":\"hello\",\"diffText\":\"hello\",\"treeText\":null,\"stateSource\":\"diff\"}]"
-# Expected: {"inserted":1,"assigned":1,...}
-```
-
-If you see `inserted:1`, the full pipeline is up: edge-fns ingest →
-embedder → Cloud SQL → episode assignment.
+For an end-to-end check, use a dedicated account to verify sign-in configuration,
+the assistant connection, and an upload that can be read back through that
+connection. See [Run the release check](https://docs.arbium.ai/cloud-ops/4-verify/#run-the-release-check).
 
 ---
 
