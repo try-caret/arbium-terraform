@@ -616,7 +616,7 @@ It applies the schema only when it differs from the version it last recorded in 
 changes made to that schema by hand. After editing it by hand, and after rolling back to
 an earlier chart version (before 0.7.6) and then forward again, run
 `delete from capturelake_schema_state;` in `derived` and restart the `capturelake`
-Deployment to apply it again.
+Deployment to apply it again. Once it has applied the schema, `initSchema` records the hash in `capturelake_schema_state` (row 1) and adds it to `capturelake_schema_applied`, which keeps every fully applied hash; the objects job passes on either, and skips while row 1 is absent. An `initSchema` that starts with row 1 absent (this reset, or a fresh database) also deletes every other row of `capturelake_schema_applied` in the transaction that records the hash, so the list restarts from the image that re-applied.
 
 ### 6c. Agent Factory roles
 
