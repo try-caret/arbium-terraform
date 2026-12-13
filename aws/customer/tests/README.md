@@ -36,6 +36,11 @@ off (the default) and on for Nitro sandbox nodes.
 covers the opt-in GPU sharing: off by default with the device plugin's values unchanged, the time-slicing
 config for 2 replicas, and rejection of 0, more than 16, or sharing without the device plugin.
 
+`tests/task-media-speech.tftest.hcl` (same isolated-copy recipe, `-filter=tests/task-media-speech.tftest.hcl`)
+covers the task narration transcripts grant: nothing planned by default; when on, one policy on the CaptureLake
+role reading only `task-media/`, writing and listing only `task-media-speech/`, with the three Transcribe job
+actions. The plan is refused without a bucket or without CaptureLake.
+
 `tests/vpc-cni.tftest.hcl` (same isolated-copy recipe, `-filter=tests/vpc-cni.tftest.hcl`)
 tests `modules/eks` directly with mocked AWS/TLS providers. It checks that the default
 CNI JSON is unchanged, a larger reserve is encoded as a string without changing the

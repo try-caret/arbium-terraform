@@ -470,6 +470,23 @@ variable "enable_admin_artifacts" {
   }
 }
 
+variable "enable_task_media_speech" {
+  description = "Grant the CaptureLake role Amazon Transcribe batch jobs and S3 access to the task media bucket (read under task-media/, read/write/list/delete under task-media-speech/), for task narration transcripts. Requires enable_capturelake and task_media_bucket. Set when capturelake.taskMedia.enabled=true with speech.provider=aws in the ChainDB chart values."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.enable_task_media_speech || (var.enable_capturelake && var.task_media_bucket != "")
+    error_message = "enable_task_media_speech requires enable_capturelake (the grant goes on its role) and task_media_bucket."
+  }
+}
+
+variable "task_media_bucket" {
+  description = "Name of the deployment's private task media bucket (the bucket in capturelake.taskMedia.bucketUri). Used only when enable_task_media_speech is set."
+  type        = string
+  default     = ""
+}
+
 variable "factory_namespace" {
   description = "Kubernetes namespace the factory-runner KSA lives in (matches factory.namespace in the chart)."
   type        = string
