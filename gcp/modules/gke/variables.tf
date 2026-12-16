@@ -68,6 +68,28 @@ variable "general_node_max_size" {
   default = 3
 }
 
+variable "general_node_total_min_size" {
+  description = "Minimum general node count for the whole pool, over all zones. Set together with general_node_total_max_size; when both are null (the default) the pool uses the per-zone general_node_min_size and general_node_max_size."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.general_node_total_min_size == null || try(var.general_node_total_min_size >= 0, false)
+    error_message = "general_node_total_min_size must be null or 0 or more."
+  }
+}
+
+variable "general_node_total_max_size" {
+  description = "Maximum general node count for the whole pool, over all zones. Set together with general_node_total_min_size; null (the default) keeps the per-zone limits."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.general_node_total_max_size == null || try(var.general_node_total_max_size >= 1, false)
+    error_message = "general_node_total_max_size must be null or 1 or more."
+  }
+}
+
 variable "general_node_disk_size_gb" {
   type    = number
   default = 50

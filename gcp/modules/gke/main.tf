@@ -1,5 +1,8 @@
 locals {
   name = "${var.name_prefix}-${var.environment}"
+
+  # Whole-pool autoscaling limits for the general pool, instead of per-zone ones (variables.tf).
+  general_total = var.general_node_total_max_size != null
 }
 
 # Dedicated service account for GKE nodes — least-privilege, principle of separate identity per workload.
@@ -122,9 +125,16 @@ resource "google_container_node_pool" "general" {
   cluster  = google_container_cluster.this.name
   location = var.region
 
+  # Per-zone limits by default (each zone of the regional cluster keeps min..max nodes). With the total_*
+  # sizes set, the limits are for the whole pool and GKE spreads the nodes over the zones (BALANCED), so a
+  # regional pool can run fewer nodes than it has zones; the embedder_gpu pool below works the same way.
+  # The two pairs exclude each other, so the unused pair is null.
   autoscaling {
-    min_node_count = var.general_node_min_size
-    max_node_count = var.general_node_max_size
+    min_node_count       = local.general_total ? null : var.general_node_min_size
+    max_node_count       = local.general_total ? null : var.general_node_max_size
+    total_min_node_count = local.general_total ? var.general_node_total_min_size : null
+    total_max_node_count = local.general_total ? var.general_node_total_max_size : null
+    location_policy      = local.general_total ? "BALANCED" : null
   }
 
   initial_node_count = var.general_node_min_size
@@ -164,6 +174,15 @@ resource "google_container_node_pool" "general" {
 
   lifecycle {
     ignore_changes = [initial_node_count, node_config[0].labels]
+
+    # In the resource, not in the variables: a validation that reads another variable needs Terraform 1.9,
+    # and the customer root that calls this module supports older versions.
+    precondition {
+      condition = (var.general_node_total_min_size == null) == (var.general_node_total_max_size == null) && (
+        var.general_node_total_max_size == null || try(var.general_node_total_max_size >= var.general_node_total_min_size, false)
+      )
+      error_message = "Set general_node_total_min_size and general_node_total_max_size together, with max at least min."
+    }
   }
 }
 

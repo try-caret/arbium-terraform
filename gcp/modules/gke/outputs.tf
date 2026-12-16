@@ -7,7 +7,7 @@ output "cluster_endpoint" {
 }
 
 output "cluster_ca_certificate" {
-  value     = google_container_cluster.this.master_auth[0].cluster_ca_certificate
+  value     = one(google_container_cluster.this.master_auth[*].cluster_ca_certificate)
   sensitive = true
 }
 
@@ -21,7 +21,7 @@ output "cluster_location" {
 }
 
 output "workload_identity_pool" {
-  value = google_container_cluster.this.workload_identity_config[0].workload_pool
+  value = one(google_container_cluster.this.workload_identity_config[*].workload_pool)
 }
 
 output "node_service_account_email" {
