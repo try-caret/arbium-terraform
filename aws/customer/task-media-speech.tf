@@ -12,7 +12,9 @@
 #   • read only under task-media/ (audio parts and the manifest);
 #   • read, write, list and delete only under task-media-speech/, its own output
 #     root (Transcribe writes there with the caller's permissions);
-#   • Start/Get/DeleteTranscriptionJob.
+#   • Start/Get/DeleteTranscriptionJob;
+#   • write only under task-media/.../redacted/ (the redacted video that takes the place of the
+#     uploaded one; roots-api removes both).
 # The bucket's owner adds the lifecycle rule on task-media-speech/ (a backstop
 # for output the job could not delete; an S3 bucket has one lifecycle
 # configuration, so it cannot be added from here without taking it over).
@@ -51,6 +53,13 @@ data "aws_iam_policy_document" "task_media_speech" {
     effect    = "Allow"
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     resources = ["${local.task_media_bucket_arn}/task-media-speech/*"]
+  }
+
+  statement {
+    sid       = "CreateRedactedVideo"
+    effect    = "Allow"
+    actions   = ["s3:PutObject"]
+    resources = ["${local.task_media_bucket_arn}/task-media/*/redacted/*"]
   }
 
   # Transcribe's job actions are granted on "*": job names are made per attempt by the job

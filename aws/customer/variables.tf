@@ -471,7 +471,7 @@ variable "enable_admin_artifacts" {
 }
 
 variable "enable_task_media_speech" {
-  description = "Grant the CaptureLake role Amazon Transcribe batch jobs and S3 access to the task media bucket (read under task-media/, read/write/list/delete under task-media-speech/), for task narration transcripts. Requires enable_capturelake and task_media_bucket. Set when capturelake.taskMedia.enabled=true with speech.provider=aws in the ChainDB chart values."
+  description = "Grant the CaptureLake role Amazon Transcribe batch jobs and S3 access to the task media bucket (read under task-media/, write under task-media/.../redacted/, read/write/list/delete under task-media-speech/), for task narration transcripts and redacted video. Requires enable_capturelake and task_media_bucket. Set when capturelake.taskMedia.enabled=true with speech.provider=aws in the ChainDB chart values."
   type        = bool
   default     = false
 

@@ -36,8 +36,8 @@ run "off_by_default" {
   }
 }
 
-# On: a separate policy on the lake role, reading only task-media/, writing only task-media-speech/, listing only
-# that prefix, and the three Transcribe job actions.
+# On: a separate policy on the lake role, reading only task-media/, writing only task-media-speech/ and a
+# recording's redacted/ folder, listing only the first, and the three Transcribe job actions.
 run "on_grants_the_lake_role_only_its_prefixes" {
   command = plan
   variables {
@@ -51,21 +51,23 @@ run "on_grants_the_lake_role_only_its_prefixes" {
   }
   assert {
     condition = jsonencode({ for s in data.aws_iam_policy_document.task_media_speech[0].statement : s.sid => sort(tolist(s.resources)) }) == jsonencode({
-      ReadTaskMedia      = ["arn:aws:s3:::media-bucket/task-media/*"]
-      ListSpeechOutput   = ["arn:aws:s3:::media-bucket"]
-      RWSpeechOutput     = ["arn:aws:s3:::media-bucket/task-media-speech/*"]
-      BatchTranscription = ["*"]
+      ReadTaskMedia       = ["arn:aws:s3:::media-bucket/task-media/*"]
+      ListSpeechOutput    = ["arn:aws:s3:::media-bucket"]
+      RWSpeechOutput      = ["arn:aws:s3:::media-bucket/task-media-speech/*"]
+      CreateRedactedVideo = ["arn:aws:s3:::media-bucket/task-media/*/redacted/*"]
+      BatchTranscription  = ["*"]
     })
     error_message = "Each statement must keep to its prefix."
   }
   assert {
     condition = jsonencode({ for s in data.aws_iam_policy_document.task_media_speech[0].statement : s.sid => sort(tolist(s.actions)) }) == jsonencode({
-      ReadTaskMedia      = ["s3:GetObject"]
-      ListSpeechOutput   = ["s3:ListBucket"]
-      RWSpeechOutput     = ["s3:DeleteObject", "s3:GetObject", "s3:PutObject"]
-      BatchTranscription = ["transcribe:DeleteTranscriptionJob", "transcribe:GetTranscriptionJob", "transcribe:StartTranscriptionJob"]
+      ReadTaskMedia       = ["s3:GetObject"]
+      ListSpeechOutput    = ["s3:ListBucket"]
+      RWSpeechOutput      = ["s3:DeleteObject", "s3:GetObject", "s3:PutObject"]
+      CreateRedactedVideo = ["s3:PutObject"]
+      BatchTranscription  = ["transcribe:DeleteTranscriptionJob", "transcribe:GetTranscriptionJob", "transcribe:StartTranscriptionJob"]
     })
-    error_message = "The job reads task media, writes only its output, and runs only batch Transcribe jobs."
+    error_message = "The job reads task media, writes only its output and redacted video, and runs only batch Transcribe jobs."
   }
   assert {
     condition     = jsonencode([for s in data.aws_iam_policy_document.task_media_speech[0].statement : [for c in s.condition : [c.test, c.variable, sort(tolist(c.values))]] if s.sid == "ListSpeechOutput"]) == jsonencode([[["StringLike", "s3:prefix", ["task-media-speech/*"]]]])
