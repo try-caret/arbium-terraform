@@ -162,7 +162,7 @@ Argo CronWorkflows (each run is a Workflow)
   -> chaindb-capturelake-flush            -> every 5 min: inlined rows -> Parquet
   -> chaindb-capturelake-compact          -> every 30 min: flush + merge files
   -> chaindb-capturelake-maintenance-full -> daily: compact + snapshot expiry + file deletion
-  -> chaindb-capturelake-search-reconcile
+  -> chaindb-capturelake-change-feed      -> every 5 min: which people gained activity, per day
 ```
 
 ## Operational notes
